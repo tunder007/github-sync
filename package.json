@@ -1,0 +1,40 @@
+{
+  "name": "@softeneers/github-sync",
+  "version": "1.0.0",
+  "description": "Safe gh-based branch/PR flow: never commit to a protected branch, a standard PR body, a commit-trailer convention, and no surprise force-pushes.",
+  "type": "module",
+  "bin": {
+    "github-sync": "./scripts/sync.mjs"
+  },
+  "scripts": {
+    "test": "node scripts/self-test.mjs",
+    "self-test": "node scripts/self-test.mjs"
+  },
+  "files": [
+    "scripts"
+  ],
+  "keywords": [
+    "github",
+    "gh",
+    "git",
+    "pull-request",
+    "branch",
+    "workflow"
+  ],
+  "author": "Softeneers <damian.tudor03@gmail.com>",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tunder007/github-sync.git"
+  },
+  "homepage": "https://github.com/tunder007/github-sync#readme",
+  "bugs": {
+    "url": "https://github.com/tunder007/github-sync/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

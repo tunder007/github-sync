@@ -1,0 +1,58 @@
+$ node sync.mjs status
+GitHub sync — preflight (read-only)
+  gh present:     yes (gh version 2.83.1 (2025-11-13))
+  gh auth:        authenticated
+  git repo:       yes
+  current branch: main
+  protected:      YES — branch before committing
+  protected set:  main, master, develop, release
+
+# ----------------------------------------------------------------------------------------------
+$ node sync.mjs branch --desc "Add CIB detection engine" --base main
+GitHub sync — branch (DRY-RUN unless --apply)
+current branch: main
+target branch:  feat/add-cib-detection-engine
+base:           main
+guard:          'main' is a protected branch — branch first before committing
+
+Plan:
+  • current branch 'main' is protected — creating a new branch (this is the safe path, not an error)
+  $ git switch -c feat/add-cib-detection-engine main
+      ↳ create 'feat/add-cib-detection-engine' from 'main'
+
+(dry-run — nothing executed. Re-run with --apply to create the branch.)
+
+# ----------------------------------------------------------------------------------------------
+# Attempting to open a PR while still ON a protected branch is BLOCKED:
+$ node sync.mjs pr --title "Add CIB detection engine"
+GitHub sync — pr (DRY-RUN unless --apply)
+current branch: main
+base:           main
+guard:          'main' is a protected branch — branch first before committing
+
+Plan:
+  • BLOCKED: 'main' is protected — run 'branch' first; cannot open a PR from a protected branch
+...
+BLOCKED: cannot open a PR from protected branch 'main'. Run 'branch' first.
+
+# ----------------------------------------------------------------------------------------------
+# From a feature branch the PR plan is produced (still dry-run — nothing executed):
+$ node sync.mjs pr --title "Add CIB detection engine" \
+    --summary "Surfaces coordinated inauthentic behaviour in hate narratives." \
+    --changes "New detection probe; Scoring aggregator; Report renderer" \
+    --test "node scripts/self-test.mjs; manual review on sample dataset" \
+    --related "#14, #16"
+GitHub sync — pr (DRY-RUN unless --apply)
+current branch: feat/add-cib-detection-engine
+base:           main
+guard:          'feat/add-cib-detection-engine' is not protected — safe to commit
+
+Plan:
+  $ git push -u origin feat/add-cib-detection-engine
+      ↳ push 'feat/add-cib-detection-engine' to origin
+  $ gh pr create --base main --head feat/add-cib-detection-engine --title 'Add CIB detection engine' --body-file <generated>
+      ↳ open PR into 'main' with the standard body
+
+Rendered PR body: (see pr-body.md)
+
+(dry-run — nothing executed. Re-run with --apply to push & open the PR.)

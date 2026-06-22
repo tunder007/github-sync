@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub sync — skill (human operator guide)</title>
+<style>
+  :root{--bg:#0b0f14;--panel:#121821;--line:#243140;--ink:#e6edf3;--muted:#9fb0c0;--faint:#6f8298;--blue:#58a6ff;--violet:#a371f7;--green:#3fb950;--amber:#d29922}
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#0b0f14,#0d131b);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1000px;margin:0 auto;padding:40px 22px 80px}
+  a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+  code{background:#0e141c;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#cdd9e5}
+  pre{background:#0e141c;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;font:12.5px/1.5 ui-monospace,Menlo,monospace;color:#cdd9e5}
+  h1{font-size:29px;margin:0 0 6px;letter-spacing:-.5px}h2{font-size:20px;margin:44px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}h3{font-size:16px;margin:22px 0 8px;color:#cdd9e5}
+  p{margin:10px 0}.sub{color:var(--muted);font-size:14px}.meta{color:var(--faint);font-size:13px;margin-top:8px}
+  .note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--violet);border-radius:10px;padding:13px 16px;margin:16px 0;font-size:14px}
+  .prob{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:10px;padding:13px 16px;margin:16px 0;font-size:14px;color:var(--muted)}
+  .pills span{display:inline-block;font-size:12px;border:1px solid var(--line);color:var(--muted);border-radius:20px;padding:3px 11px;margin:3px 5px 3px 0}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}th,td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.4px}tbody tr:hover{background:rgba(88,166,255,.04)}td.c{text-align:center}
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:16px 0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;border-left:3px solid var(--blue)}
+  .card.w{border-left-color:var(--violet)}
+  .card h4{margin:0 0 4px;font-size:15px;display:flex;gap:8px;align-items:center}.card .n{font-size:11px;color:var(--faint);font-weight:700;background:#0e141c;border:1px solid var(--line);border-radius:6px;padding:1px 7px}
+  .card .w-tag{font-size:10px;color:#d2a8ff;border:1px solid rgba(163,113,247,.4);border-radius:5px;padding:1px 6px}.card p{margin:6px 0 0;font-size:13px;color:var(--muted)}
+  ul.clean{list-style:none;padding:0;margin:10px 0}ul.clean li{padding:6px 0 6px 24px;position:relative;border-bottom:1px solid rgba(36,49,64,.5);font-size:14px}ul.clean li:last-child{border-bottom:0}
+  li.ok::before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:700}li.dot::before{content:"◆";position:absolute;left:0;color:var(--blue);font-size:9px;top:11px}
+  .foot{color:var(--faint);font-size:13px;border-top:1px solid var(--line);margin-top:42px;padding-top:16px}
+  @media(max-width:740px){.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>GitHub sync</h1>
+  <div class="sub">Human operator guide. Standardizes <b><code>gh</code>-auth based branching and PR flow</b> with
+  safe defaults, so version control is consistent across every project. It encodes the house rules — never commit to a
+  protected branch (branch first), a standard PR body, a commit-trailer convention, and no force-push to a shared
+  branch without confirmation — and is <b>dry-run by default</b>.</div>
+  <div class="meta">Status: built (self-test passing) · Targets: Claude Code · Codex · Cursor</div>
+
+  <div class="note"><b>About these two files.</b> <code>README.md</code> is the AI-optimized source of truth;
+  this <code>README.html</code> is the human view generated from it. Convention: <b>.md = AI optimization,
+  .html = human view.</b></div>
+
+  <h2>The problem it solves</h2>
+  <div class="prob">Branch/PR hygiene varied across the LUMEN history — direct commits to the default branch,
+  ad-hoc branch names, inconsistent PR descriptions. This skill turns the house rules into a tool, so they're applied
+  automatically: it <b>branches before committing on a protected branch</b>, derives a safe branch name, renders a
+  standard PR body, and refuses dangerous force-pushes without explicit confirmation.</div>
+
+  <h2>What it does — 5 functionalities</h2>
+  <p class="sub">01 is read-only preflight; 02–04 are pure decision functions; 05 gates all real mutations behind
+  <code>--apply</code>. Each has its own doc under <code>functionalities/</code>.</p>
+  <div class="cards">
+    <div class="card"><h4><span class="n">01</span> Preflight &amp; auth</h4><p>Read-only checks: is <code>gh</code> installed &amp; authenticated, are we in a repo, what's the current branch.</p></div>
+    <div class="card"><h4><span class="n">02</span> Branch policy</h4><p>Protected-branch guard (branch first) + deterministic safe branch-name derivation (<code>prefix/kebab-slug</code>).</p></div>
+    <div class="card"><h4><span class="n">03</span> Commit convention</h4><p>Builds commit messages with the co-author trailer applied exactly once (idempotent).</p></div>
+    <div class="card"><h4><span class="n">04</span> PR template</h4><p>Renders a standard PR body — Summary · Changes · Test plan · Checklist · Related — deterministically.</p></div>
+    <div class="card w"><h4><span class="n">05</span> Safe apply <span class="w-tag">gated</span></h4><p>Dry-run by default; <code>--apply</code> executes; force-push to a shared branch needs <code>--confirm</code>.</p></div>
+  </div>
+
+  <h2>The CLI</h2>
+  <table>
+    <thead><tr><th>Mode</th><th>Options</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>status</code></td><td>—</td><td>Read-only preflight: gh version, auth, git repo, current branch + protected?</td></tr>
+      <tr><td><code>branch</code></td><td><code>--desc "&lt;text&gt;"</code> <code>[--base]</code></td><td>Plan a safe <code>prefix/slug</code> branch; on a protected branch it branches first.</td></tr>
+      <tr><td><code>pr</code></td><td><code>--title</code> <code>[--base --summary --changes --test --related --force --confirm]</code></td><td>Plan push + <code>gh pr create</code> with the standard body. Blocked from a protected branch.</td></tr>
+    </tbody>
+  </table>
+  <div class="pills"><b style="font-size:13px;color:var(--muted)">Invoke:</b>
+    <span>Claude: <code>/github-sync</code></span>
+    <span>Codex: AGENTS.md → <code>scripts/sync.mjs</code></span>
+    <span>Cursor: <code>github-sync.mdc</code></span></div>
+  <p class="sub"><b>Default is DRY-RUN.</b> It prints the exact <code>git</code>/<code>gh</code> commands it would run and
+  executes nothing. <code>--apply</code> runs them (after the guards).</p>
+
+  <h2>House rules it encodes</h2>
+  <table>
+    <thead><tr><th>Rule</th><th>Where</th><th>Default</th></tr></thead>
+    <tbody>
+      <tr><td>Protected branches — branch first</td><td><code>protectedGuard</code></td><td><code>main, master, develop, release</code></td></tr>
+      <tr><td>Safe branch names</td><td><code>deriveBranchName</code></td><td><code>prefix/kebab-slug</code>, default <code>feat</code>, ≤60 chars</td></tr>
+      <tr><td>Commit trailer</td><td><code>buildCommitMessage</code></td><td><code>Co-Authored-By: Claude …</code> (added once)</td></tr>
+      <tr><td>Standard PR body</td><td><code>renderPrBody</code></td><td>Summary · Changes · Test plan · Checklist · Related</td></tr>
+      <tr><td>No force-push to shared branch w/o confirm</td><td><code>forcePushGuard</code></td><td><code>--force</code> + protected ⇒ <code>--confirm</code></td></tr>
+      <tr><td>Mutations gated</td><td><code>sync.mjs</code></td><td>dry-run unless <code>--apply</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>Safety &amp; determinism guarantees</h2>
+  <ul class="clean">
+    <li class="ok"><b>Pure core</b> — <code>lib/run.mjs</code> has no file writes, console, process spawning, clock, or randomness. Same input → byte-identical output.</li>
+    <li class="ok"><b>Dry-run by default</b> — nothing is created/pushed without <code>--apply</code>.</li>
+    <li class="ok"><b>Branch first</b> — the guard blocks direct commits and PRs from a protected branch.</li>
+    <li class="ok"><b>No surprise force-push</b> — confirming a shared-branch force-push is mandatory.</li>
+    <li class="ok"><b>Injectable exec</b> — preflight takes an <code>exec</code> function, so the self-test runs fully offline.</li>
+  </ul>
+
+  <h2>Build status</h2>
+  <ul class="clean">
+    <li class="ok">This spec + 5 functionality docs + this human guide.</li>
+    <li class="ok"><b>Implementation:</b> <code>scripts/</code> — zero-dependency Node. Pure core <code>lib/run.mjs</code> (guards, name derivation, PR render, plan builders), thin <code>sync.mjs</code> CLI (status/branch/pr · dry-run by default · <code>--apply</code>), <code>lib/util.mjs</code> helpers.</li>
+    <li class="ok"><b>Cross-tool shells:</b> Claude <code>.claude/skills/github-sync/SKILL.md</code>, Cursor <code>.cursor/rules/github-sync.mdc</code> (Codex reads <code>AGENTS.md</code> "Version control").</li>
+    <li class="ok"><b>Self-test:</b> <code>node scripts/self-test.mjs</code> — offline &amp; deterministic; asserts name derivation, guards, PR render, trailer, force-push guard, and that the dry-run executes nothing. Never touches a real repo/branch/PR. <b>PASSED.</b> Example output under <code>example-output/</code>.</li>
+  </ul>
+  <h3>How to run</h3>
+  <pre>node tasks/skill-github-sync/scripts/sync.mjs status
+node tasks/skill-github-sync/scripts/sync.mjs branch --desc "Add CIB detection" --base main   # dry-run
+node tasks/skill-github-sync/scripts/sync.mjs pr --title "Add CIB detection" --summary "…"     # dry-run
+node tasks/skill-github-sync/scripts/sync.mjs branch --desc "Add CIB detection" --apply        # real
+node tasks/skill-github-sync/scripts/self-test.mjs                                              # offline gate</pre>
+  <p class="sub">Default is dry-run (prints the plan, executes nothing). <code>--apply</code> runs the plan after the
+  protected-branch and force-push guards pass.</p>
+
+  <div class="foot">Source of truth: <code>README.md</code> (this is the generated human view). Functionality details:
+  <code>functionalities/01…05.md</code>. Task: <code>../06-skill-github-sync.md</code>. Composes with:
+  <code>../skill-vercel-deploy/</code>, <code>../skill-railway-deploy/</code> (deploy-on-merge).</div>
+
+</div>
+</body>
+</html>
